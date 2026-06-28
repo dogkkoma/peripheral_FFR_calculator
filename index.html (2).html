@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Peripheral FFR Calculator</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans KR', sans-serif;
+  background: #f5f4ef;
+  color: #1a1a18;
+  min-height: 100vh;
+  padding: 2rem 1rem;
+}
+
+.container {
+  max-width: 780px;
+  margin: 0 auto;
+}
+
+.header {
+  margin-bottom: 1.75rem;
+}
+.header h1 {
+  font-size: 20px;
+  font-weight: 500;
+  color: #1a1a18;
+  margin-bottom: 4px;
+}
+.header p {
+  font-size: 12px;
+  color: #888780;
+  line-height: 1.6;
+}
+
+.sec {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .07em;
+  color: #888780;
+  text-transform: uppercase;
+  margin: 0 0 10px;
+}
+
+.phase-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 1rem;
+}
+
+@media (max-width: 600px) {
+  .phase-grid { grid-template-columns: 1fr; }
+}
+
+.pcol {
+  background: #f0ede6;
+  border: 0.5px solid #d3d1c7;
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+.phead {
+  font-size: 13px;
+  font-weight: 500;
+  color: #1a1a18;
+  margin: 0 0 14px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.pnum {
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: #378ADD;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.irow { margin-bottom: 11px; }
+.irow label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #5f5e5a;
+  margin-bottom: 3px;
+}
+.irow label .sym {
+  font-size: 10px;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  color: #888780;
+}
+.irow input[type=number] {
+  width: 100%;
+  font-size: 19px;
+  font-weight: 500;
+  color: #1a1a18;
+  background: transparent;
+  border: none;
+  border-bottom: 1.5px solid #b4b2a9;
+  outline: none;
+  padding: 2px 0;
+}
+.irow input[type=number]:focus { border-bottom-color: #378ADD; }
+.irow input[type=number]::-webkit-inner-spin-button { opacity: 0; }
+.irow input.auto {
+  color: #185FA5;
+  border-bottom-color: #378ADD;
+  border-bottom-style: dashed;
+  background: transparent;
+}
+.irow input.locked {
+  color: #888780;
+  border-bottom-style: dotted;
+  cursor: default;
+}
+.hint { font-size: 10px; color: #888780; margin-top: 2px; }
+.auto-tag { font-size: 9px; color: #185FA5; margin-top: 2px; }
+
+.divider { border: none; border-top: 0.5px solid #d3d1c7; margin: 12px 0; }
+
+.rrow { margin-bottom: 9px; }
+.rrow .rl {
+  font-size: 11px;
+  color: #5f5e5a;
+  margin-bottom: 2px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.rrow .rl .rf {
+  font-size: 9px;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  color: #888780;
+}
+.rrow .rv {
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1.1;
+  color: #888780;
+}
+
+.verify-box {
+  background: #f0ede6;
+  border: 0.5px solid #d3d1c7;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 1rem;
+}
+.vtitle {
+  font-size: 12px;
+  font-weight: 500;
+  color: #1a1a18;
+  margin: 0 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.vtitle-icon { font-size: 16px; color: #378ADD; }
+
+.vcheck {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-bottom: 0.5px solid #d3d1c7;
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+.vcheck:last-child { border-bottom: none; }
+.vk { color: #5f5e5a; flex: 0 0 145px; }
+.vstep {
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 10px;
+  color: #888780;
+  flex: 1;
+}
+.vval {
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  color: #1a1a18;
+  white-space: nowrap;
+}
+.vicon { font-size: 15px; flex-shrink: 0; }
+.ok  { color: #3B6D11; }
+.warn{ color: #854F0B; }
+.err { color: #A32D2D; }
+
+.vsummary {
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  display: none;
+}
+.vsummary.ok-bg  { background: #EAF3DE; color: #3B6D11; }
+.vsummary.warn-bg{ background: #FAEEDA; color: #854F0B; }
+.vsummary.err-bg { background: #FCEBEB; color: #A32D2D; }
+
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: .75rem; }
+.rbtn {
+  background: transparent;
+  border: 0.5px solid #b4b2a9;
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-size: 12px;
+  color: #5f5e5a;
+  cursor: pointer;
+  font-family: inherit;
+}
+.rbtn:hover { background: #e8e5de; }
+
+.note {
+  font-size: 10px;
+  color: #888780;
+  line-height: 1.7;
+  margin-top: .5rem;
+}
+
+.footer {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 0.5px solid #d3d1c7;
+  font-size: 10px;
+  color: #888780;
+  line-height: 1.7;
+}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <h1>Peripheral FFR Calculator</h1>
+    <p>대퇴동맥 FFR 3단계 자동 계산기 — Balloon occlusion Pw 입력 시 (Qc/Qn)max 상수로 Baseline/Hyperemia Pw 자동 유추</p>
+  </div>
+
+  <p class="sec">단계별 압력 입력 및 결과</p>
+  <div class="phase-grid">
+
+    <div class="pcol">
+      <div class="phead"><span class="pnum">1</span>Baseline</div>
+      <div class="irow">
+        <label>Pa <span class="sym">aortic</span></label>
+        <input type="number" id="b-pa" placeholder="—" oninput="calc()">
+        <div class="hint">mmHg</div>
+      </div>
+      <div class="irow">
+        <label>Pd <span class="sym">distal</span></label>
+        <input type="number" id="b-pd" placeholder="—" oninput="calc()">
+        <div class="hint">mmHg</div>
+      </div>
+      <div class="irow">
+        <label>Pv <span class="sym">venous</span></label>
+        <input type="number" id="b-pv" placeholder="—" oninput="calc()">
+        <div class="hint">mmHg</div>
+      </div>
+      <div class="irow">
+        <label>Pw <span class="sym">wedge (유추)</span></label>
+        <input type="number" id="b-pw" placeholder="—" readonly class="auto">
+        <div class="auto-tag" id="b-pw-tag"></div>
+      </div>
+      <div class="divider"></div>
+      <div class="rrow">
+        <div class="rl">FFR<sub>limb</sub> <span class="rf">(Pd−Pv)/(Pa−Pv)</span></div>
+        <div class="rv" id="b-ffrlimb">—</div>
+      </div>
+      <div class="rrow">
+        <div class="rl">FFR<sub>femo</sub> <span class="rf">(Pd−Pw)/(Pa−Pw)</span></div>
+        <div class="rv" id="b-ffrfemo">—</div>
+      </div>
+      <div class="rrow">
+        <div class="rl">Qc/Qn <span class="rf">FFRlimb−FFRfemo</span></div>
+        <div class="rv" id="b-qcqn">—</div>
+      </div>
+    </div>
+
+    <div class="pcol">
+      <div class="phead"><span class="pnum">2</span>Balloon occlusion</div>
+      <div class="irow">
+        <label>Pa <span class="sym">aortic</span></label>
+        <input type="number" id="o-pa" placeholder="—" oninput="calc()">
+        <div class="hint">mmHg</div>
+      </div>
+      <div class="irow">
+        <label>Pd <span class="sym">— (occlusion)</span></label>
+        <input type="number" id="o-pd" placeholder="—" readonly class="locked">
+        <div class="hint" style="color:#888780">측정 불가 (풍선 폐쇄)</div>
+      </div>
+      <div class="irow">
+        <label>Pv <span class="sym">venous</span></label>
+        <input type="number" id="o-pv" placeholder="—" oninput="calc()">
+        <div class="hint">mmHg</div>
+      </div>
+      <div class="irow">
+        <label>Pw <span class="sym">wedge (직접 측정)</span></label>
+        <input type="number" id="o-pw" placeholder="—" oninput="calc()">
+        <div class="hint">mmHg · 원위부 wedge압</div>
+      </div>
+      <div class="divider"></div>
+      <div class="rrow">
+        <div class="rl">FFR<sub>limb</sub></div>
+        <div class="rv" style="font-size:13px;color:#888780">Pd 없음</div>
+      </div>
+      <div class="rrow">
+        <div class="rl">FFR<sub>femo</sub></div>
+        <div class="rv" style="font-size:13px;color:#888780">Pd 없음</div>
+      </div>
+      <div class="rrow">
+        <div class="rl">(Qc/Qn)<sub>max</sub> <span class="rf">(Pw−Pv)/(Pa−Pv)</span></div>
+        <div class="rv" id="o-qcqnmax" style="color:#534AB7">—</div>
+      </div>
+    </div>
+
+    <div class="pcol">
+      <div class="phead"><span class="pnum">3</span>Hyperemia</div>
+      <div class="irow">
+        <label>Pa <span class="sym">aortic</span></label>
+        <input type="number" id="h-pa" placeholder="—" oninput="calc()">
+        <div class="hint">mmHg</div>
+      </div>
+      <div class="irow">
+        <label>Pd <span class="sym">distal</span></label>
+        <input type="number" id="h-pd" placeholder="—" oninput="calc()">
+        <div class="hint">mmHg</div>
+      </div>
+      <div class="irow">
+        <label>Pv <span class="sym">venous</span></label>
+        <input type="number" id="h-pv" placeholder="—" oninput="calc()">
+        <div class="hint">mmHg</div>
+      </div>
+      <div class="irow">
+        <label>Pw <span class="sym">wedge (유추)</span></label>
+        <input type="number" id="h-pw" placeholder="—" readonly class="auto">
+        <div class="auto-tag" id="h-pw-tag"></div>
+      </div>
+      <div class="divider"></div>
+      <div class="rrow">
+        <div class="rl">FFR<sub>limb</sub> <span class="rf">(Pd−Pv)/(Pa−Pv)</span></div>
+        <div class="rv" id="h-ffrlimb">—</div>
+      </div>
+      <div class="rrow">
+        <div class="rl">FFR<sub>femo</sub> <span class="rf">(Pd−Pw)/(Pa−Pw)</span></div>
+        <div class="rv" id="h-ffrfemo">—</div>
+      </div>
+      <div class="rrow">
+        <div class="rl">Qc/Qn <span class="rf">FFRlimb−FFRfemo</span></div>
+        <div class="rv" id="h-qcqn">—</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="verify-box">
+    <div class="vtitle">
+      <svg class="vtitle-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+      계산 검증 — 단계별 계산 과정
+    </div>
+    <div class="vcheck"><span class="vk">① (Qc/Qn)max</span><span class="vstep" id="vc1-step">—</span><span class="vval" id="vc1">—</span><span class="vicon" id="vs1">—</span></div>
+    <div class="vcheck"><span class="vk">② Pw 유추 방식</span><span class="vstep" id="vc2-step">—</span><span class="vval" id="vc2">—</span><span class="vicon" id="vs2">—</span></div>
+    <div class="vcheck"><span class="vk">③ Pw baseline</span><span class="vstep" id="vc3-step">—</span><span class="vval" id="vc3">—</span><span class="vicon" id="vs3">—</span></div>
+    <div class="vcheck"><span class="vk">④ Pw hyperemia</span><span class="vstep" id="vc4-step">—</span><span class="vval" id="vc4">—</span><span class="vicon" id="vs4">—</span></div>
+    <div class="vcheck"><span class="vk">⑤ FFRlimb baseline</span><span class="vstep" id="vc5-step">—</span><span class="vval" id="vc5">—</span><span class="vicon" id="vs5">—</span></div>
+    <div class="vcheck"><span class="vk">⑥ FFRfemo baseline</span><span class="vstep" id="vc6-step">—</span><span class="vval" id="vc6">—</span><span class="vicon" id="vs6">—</span></div>
+    <div class="vcheck"><span class="vk">⑦ FFRlimb hyperemia</span><span class="vstep" id="vc7-step">—</span><span class="vval" id="vc7">—</span><span class="vicon" id="vs7">—</span></div>
+    <div class="vcheck"><span class="vk">⑧ FFRfemo hyperemia</span><span class="vstep" id="vc8-step">—</span><span class="vval" id="vc8">—</span><span class="vicon" id="vs8">—</span></div>
+    <div class="vcheck"><span class="vk">⑨ FFRlimb ≥ FFRfemo</span><span class="vstep" id="vc9-step">—</span><span class="vval" id="vc9">—</span><span class="vicon" id="vs9">—</span></div>
+    <div class="vcheck"><span class="vk">⑩ 0 ≤ Qc/Qn ≤ max</span><span class="vstep" id="vc10-step">—</span><span class="vval" id="vc10">—</span><span class="vicon" id="vs10">—</span></div>
+    <div class="vsummary" id="vsummary"></div>
+  </div>
+
+  <div class="btn-row">
+    <button class="rbtn" onclick="resetAll()">↺ 초기화</button>
+  </div>
+
+  <p class="note">
+    ※ Pw (파란 점선): (Qc/Qn)max × (Pa − Pv) + Pv 로 자동 산출<br>
+    ※ FFR<sub>limb</sub> ≤ 0.50: 중증 허혈 &nbsp;|&nbsp; FFR<sub>femo</sub> ≤ 0.70–0.75: 병변 기능적 유의<br>
+    ※ 검증 패널에서 분자/분모를 직접 확인해 수동 계산과 비교 가능합니다.
+  </p>
+
+  <div class="footer">
+    <strong>공식 참조</strong><br>
+    (Qc/Qn)max = (Pw − Pv) / (Pa − Pv) = constant (balloon occlusion 시 측정)<br>
+    FFR<sub>femo</sub> = (Pd − Pw) / (Pa − Pw)<br>
+    FFR<sub>limb</sub> = (Pd − Pv) / (Pa − Pv)<br>
+    Qc/Qn = FFR<sub>limb</sub> − FFR<sub>femo</sub>
+  </div>
+
+</div>
+
+<script>
+function g(id){ const v=parseFloat(document.getElementById(id).value); return isNaN(v)?null:v; }
+function f2(v){ return v===null?'—':(Math.round(v*100)/100).toFixed(2); }
+function setInput(id,val){ document.getElementById(id).value=val===null?'':(Math.round(val*100)/100).toFixed(2); }
+
+function icon(t){
+  if(t==='ok')  return '<span class="ok">✓</span>';
+  if(t==='warn')return '<span class="warn">⚠</span>';
+  if(t==='err') return '<span class="err">✗</span>';
+  return '—';
+}
+
+function setV(vi, si, step, val, st){
+  document.getElementById(vi+'-step').textContent = step||'—';
+  document.getElementById(vi).textContent = val||'—';
+  document.getElementById(si).innerHTML = st ? icon(st) : '—';
+}
+
+function colorFFR(v){
+  if(v===null) return '#888780';
+  if(v<=0.50)  return '#A32D2D';
+  if(v<=0.70)  return '#854F0B';
+  return '#3B6D11';
+}
+function colorQ(v){ return v===null?'#888780':v<0?'#A32D2D':'#534AB7'; }
+
+function setRV(id, val, col){
+  const el=document.getElementById(id);
+  el.textContent=f2(val);
+  el.style.color=col||'#888780';
+}
+
+function calc(){
+  const bPa=g('b-pa'), bPd=g('b-pd'), bPv=g('b-pv');
+  const oPa=g('o-pa'), oPw=g('o-pw'), oPv=g('o-pv');
+  const hPa=g('h-pa'), hPd=g('h-pd'), hPv=g('h-pv');
+
+  let qMax=null;
+  if(oPa!==null&&oPw!==null&&oPv!==null&&(oPa-oPv)!==0)
+    qMax=(oPw-oPv)/(oPa-oPv);
+  setRV('o-qcqnmax', qMax, '#534AB7');
+
+  let bPwC=null, hPwC=null;
+  if(qMax!==null){
+    if(bPa!==null&&bPv!==null) bPwC=qMax*(bPa-bPv)+bPv;
+    if(hPa!==null&&hPv!==null) hPwC=qMax*(hPa-hPv)+hPv;
+  }
+  setInput('b-pw', bPwC); setInput('h-pw', hPwC);
+
+  const bt=document.getElementById('b-pw-tag'), ht=document.getElementById('h-pw-tag');
+  bt.textContent=bPwC!==null?'자동 계산 (상수×(Pa−Pv)+Pv)':'occlusion Pw 입력 후 산출';
+  bt.style.color=bPwC!==null?'#185FA5':'#888780';
+  ht.textContent=hPwC!==null?'자동 계산 (상수×(Pa−Pv)+Pv)':'occlusion Pw 입력 후 산출';
+  ht.style.color=hPwC!==null?'#185FA5':'#888780';
+
+  const bL=(bPa!==null&&bPd!==null&&bPv!==null&&(bPa-bPv)!==0)?(bPd-bPv)/(bPa-bPv):null;
+  const bF=(bPa!==null&&bPd!==null&&bPwC!==null&&(bPa-bPwC)!==0)?(bPd-bPwC)/(bPa-bPwC):null;
+  const bQ=(bL!==null&&bF!==null)?bL-bF:null;
+  const hL=(hPa!==null&&hPd!==null&&hPv!==null&&(hPa-hPv)!==0)?(hPd-hPv)/(hPa-hPv):null;
+  const hF=(hPa!==null&&hPd!==null&&hPwC!==null&&(hPa-hPwC)!==0)?(hPd-hPwC)/(hPa-hPwC):null;
+  const hQ=(hL!==null&&hF!==null)?hL-hF:null;
+
+  setRV('b-ffrlimb', bL, colorFFR(bL));
+  setRV('b-ffrfemo', bF, colorFFR(bF));
+  setRV('b-qcqn',    bQ, colorQ(bQ));
+  setRV('h-ffrlimb', hL, colorFFR(hL));
+  setRV('h-ffrfemo', hF, colorFFR(hF));
+  setRV('h-qcqn',    hQ, colorQ(hQ));
+
+  let errs=0, warns=0;
+
+  if(qMax!==null){
+    setV('vc1','vs1',`(${oPw}−${oPv})/(${oPa}−${oPv}) = ${oPw-oPv}/${oPa-oPv}`, f2(qMax), 'ok');
+  } else { setV('vc1','vs1','Pa/Pw/Pv 입력 필요','—','err'); errs++; }
+
+  if(hPwC!==null){
+    const paChg=oPa!==null&&hPa!==null&&Math.abs(oPa-hPa)>0.5;
+    const pvChg=oPv!==null&&hPv!==null&&Math.abs(oPv-hPv)>0.5;
+    if(paChg||pvChg){ setV('vc2','vs2','Pa/Pv 단계별 변동 → 각 단계 Pw 별도 유추','변동 적용','warn'); warns++; }
+    else { setV('vc2','vs2','Pa/Pv 동일 → 모든 단계 Pw 동일','동일','ok'); }
+  } else { setV('vc2','vs2','Pw 산출 불가','—','err'); errs++; }
+
+  if(bPwC!==null&&bPa!==null&&bPv!==null&&qMax!==null){
+    setV('vc3','vs3',`${f2(qMax)}×(${bPa}−${bPv})+${bPv}`, f2(bPwC), 'ok');
+  } else { setV('vc3','vs3','입력 필요','—',''); }
+
+  if(hPwC!==null&&hPa!==null&&hPv!==null&&qMax!==null){
+    setV('vc4','vs4',`${f2(qMax)}×(${hPa}−${hPv})+${hPv}`, f2(hPwC), 'ok');
+  } else { setV('vc4','vs4','입력 필요','—',''); }
+
+  if(bL!==null&&bPa!==null&&bPd!==null&&bPv!==null){
+    setV('vc5','vs5',`(${bPd}−${bPv})/(${bPa}−${bPv}) = ${bPd-bPv}/${bPa-bPv}`, f2(bL), 'ok');
+  } else { setV('vc5','vs5','입력 필요','—',''); }
+
+  if(bF!==null&&bPwC!==null&&bPa!==null&&bPd!==null){
+    const n=bPd-bPwC, d=bPa-bPwC;
+    setV('vc6','vs6',`(${bPd}−${f2(bPwC)})/(${bPa}−${f2(bPwC)}) = ${f2(n)}/${f2(d)}`, f2(bF), 'ok');
+  } else { setV('vc6','vs6','입력 필요','—',''); }
+
+  if(hL!==null&&hPa!==null&&hPd!==null&&hPv!==null){
+    setV('vc7','vs7',`(${hPd}−${hPv})/(${hPa}−${hPv}) = ${hPd-hPv}/${hPa-hPv}`, f2(hL), 'ok');
+  } else { setV('vc7','vs7','입력 필요','—',''); }
+
+  if(hF!==null&&hPwC!==null&&hPa!==null&&hPd!==null){
+    const n=hPd-hPwC, d=hPa-hPwC;
+    setV('vc8','vs8',`(${hPd}−${f2(hPwC)})/(${hPa}−${f2(hPwC)}) = ${f2(n)}/${f2(d)}`, f2(hF), 'ok');
+  } else { setV('vc8','vs8','입력 필요','—',''); }
+
+  if(hL!==null&&hF!==null){
+    if(hL>=hF){ setV('vc9','vs9',`${f2(hL)} ≥ ${f2(hF)}`, f2(hL-hF)+' 차이', 'ok'); }
+    else { setV('vc9','vs9',`역전: ${f2(hL)} < ${f2(hF)}`,'오류','err'); errs++; }
+  } else { setV('vc9','vs9','입력 필요','—',''); }
+
+  if(hQ!==null&&qMax!==null){
+    const ok=hQ>=0&&qMax>=hQ;
+    setV('vc10','vs10',`0 ≤ ${f2(hQ)} ≤ ${f2(qMax)}`, ok?'정상':'오류', ok?'ok':'err');
+    if(!ok) errs++;
+  } else { setV('vc10','vs10','입력 필요','—',''); }
+
+  const mainIn=oPa!==null&&oPw!==null&&oPv!==null&&hPa!==null&&hPd!==null&&hPv!==null;
+  const sumEl=document.getElementById('vsummary');
+  if(mainIn){
+    sumEl.style.display='block';
+    sumEl.className='vsummary';
+    if(errs===0&&warns===0){
+      sumEl.textContent='모든 검증 통과 — 계산값 신뢰 가능';
+      sumEl.classList.add('ok-bg');
+    } else if(errs===0){
+      sumEl.textContent=`경고 ${warns}건 — Pa/Pv 변동으로 Pw 단계별 유추 적용`;
+      sumEl.classList.add('warn-bg');
+    } else {
+      sumEl.textContent=`오류 ${errs}건 — 입력값 점검 필요`;
+      sumEl.classList.add('err-bg');
+    }
+  } else { sumEl.style.display='none'; }
+}
+
+function resetAll(){
+  ['b-pa','b-pd','b-pv','o-pa','o-pw','o-pv','h-pa','h-pd','h-pv'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(!el.readOnly) el.value='';
+  });
+  calc();
+}
+</script>
+</body>
+</html>
